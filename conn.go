@@ -143,7 +143,10 @@ func (c *conn) PGet(ctx context.Context, dst *Record, ip netip.Addr) error {
 		addr = ip.As16()
 	}
 	if node == c.meta.nodec {
-		*dst = Record{cnptr: c.ptr(), off: offNotFound, pfx: pfx, addr: addr}
+		dst.addr = addr
+		dst.cnptr = c.ptr()
+		dst.off = offNotFound
+		dst.pfx = pfx
 		return nil // empty node
 	}
 	if node < c.meta.nodec {
