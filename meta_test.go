@@ -113,7 +113,11 @@ func TestMeta(t *testing.T) {
 
 func BenchmarkMeta(b *testing.B) {
 	tcs := []string{
-		"MaxMind-DB-test-metadata-pointers",
+		"MaxMind-DB-test-metadata-pointers", // pointer-encoded metadata section
+		"MaxMind-DB-test-ipv4-24",           // minimal metadata
+		"MaxMind-DB-test-nested",
+		"MaxMind-DB-string-value-entries",
+		"GeoIP2-City-Test", // real-world, large description/languages
 	}
 	for _, tc := range tcs {
 		b.Run(tc, func(b *testing.B) {
@@ -122,6 +126,7 @@ func BenchmarkMeta(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
+			defer func() { _ = c.Close() }()
 			b.ResetTimer()
 			b.ReportAllocs()
 			for i := 0; i < b.N; i++ {
