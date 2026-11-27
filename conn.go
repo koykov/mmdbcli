@@ -17,12 +17,12 @@ const metaPrefix = "\xAB\xCD\xEFMaxMind.com"
 
 type Connection interface {
 	Meta() *Meta
-	Get(ctx context.Context, ip netip.Addr) (*Record, error)
-	Gets(ctx context.Context, ip string) (*Record, error)
+	Get(ctx context.Context, ip netip.Addr) (Record, error)
+	Gets(ctx context.Context, ip string) (Record, error)
 	PGet(ctx context.Context, dst *Record, ip netip.Addr) error
 	PGets(ctx context.Context, dst *Record, ip string) error
-	EachNetwork(ctx context.Context, fn func(*Record) error) error
-	EachNetworkWithOptions(ctx context.Context, fn func(*Record) error, options NetworkOption) error
+	EachNetwork(ctx context.Context, fn func(Record) error) error
+	EachNetworkWithOptions(ctx context.Context, fn func(Record) error, options NetworkOption) error
 	KeepPtr()
 	io.Closer
 }
@@ -112,18 +112,17 @@ func (c *conn) Meta() *Meta {
 	return &c.meta
 }
 
-func (c *conn) Get(ctx context.Context, ip netip.Addr) (*Record, error) {
-	var t Record
-	if err := c.PGet(ctx, &t, ip); err != nil {
-		return nil, err
+func (c *conn) Get(ctx context.Context, ip netip.Addr) (rec Record, err error) {
+	if err = c.PGet(ctx, &rec, ip); err != nil {
+		return
 	}
-	return &t, nil
+	return
 }
 
-func (c *conn) Gets(ctx context.Context, ip string) (*Record, error) {
+func (c *conn) Gets(ctx context.Context, ip string) (rec Record, err error) {
 	ip_, err := netip.ParseAddr(ip)
 	if err != nil {
-		return nil, err
+		return
 	}
 	return c.Get(ctx, ip_)
 }

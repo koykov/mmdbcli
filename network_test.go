@@ -144,7 +144,7 @@ func TestEachNetwork(t *testing.T) {
 			defer func() { _ = cn.Close() }()
 
 			var got []string
-			err = cn.EachNetwork(context.Background(), func(rec *Record) error {
+			err = cn.EachNetwork(context.Background(), func(rec Record) error {
 				got = append(got, rec.Prefix().String())
 				return nil
 			})
@@ -229,7 +229,7 @@ func TestEachNetworkWithOptions(t *testing.T) {
 			defer func() { _ = cn.Close() }()
 
 			var got []string
-			err = cn.EachNetworkWithOptions(context.Background(), func(rec *Record) error {
+			err = cn.EachNetworkWithOptions(context.Background(), func(rec Record) error {
 				got = append(got, rec.Prefix().String())
 				return nil
 			}, tt.options)
@@ -247,7 +247,7 @@ func TestEachNetworkCallbackError(t *testing.T) {
 	defer func() { _ = cn.Close() }()
 
 	calls := 0
-	err = cn.EachNetwork(context.Background(), func(*Record) error {
+	err = cn.EachNetwork(context.Background(), func(Record) error {
 		calls++
 		if calls == 2 {
 			return errNetworkStop
@@ -266,7 +266,7 @@ func TestEachNetworkContextCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	err = cn.EachNetwork(ctx, func(*Record) error {
+	err = cn.EachNetwork(ctx, func(Record) error {
 		return nil
 	})
 	require.ErrorIs(t, err, context.Canceled, "EachNetwork with cancelled context: err")
@@ -278,7 +278,7 @@ func TestEachNetworkIncludeEmpty(t *testing.T) {
 	defer func() { _ = cn.Close() }()
 
 	count := 0
-	err = cn.EachNetworkWithOptions(context.Background(), func(*Record) error {
+	err = cn.EachNetworkWithOptions(context.Background(), func(Record) error {
 		count++
 		return nil
 	}, NetworkOptionIncludeEmptyNetwork)
@@ -293,7 +293,7 @@ func TestEachNetworkIncludeEmptyV6(t *testing.T) {
 	defer func() { _ = cn.Close() }()
 
 	count := 0
-	err = cn.EachNetworkWithOptions(context.Background(), func(*Record) error {
+	err = cn.EachNetworkWithOptions(context.Background(), func(Record) error {
 		count++
 		return nil
 	}, NetworkOptionIncludeEmptyNetwork)
@@ -367,7 +367,7 @@ func BenchmarkEachNetwork(b *testing.B) {
 			b.ResetTimer()
 			b.ReportAllocs()
 			for i := 0; i < b.N; i++ {
-				_ = cn.EachNetworkWithOptions(context.Background(), func(*Record) error { return nil }, tt.options)
+				_ = cn.EachNetworkWithOptions(context.Background(), func(Record) error { return nil }, tt.options)
 			}
 		})
 	}

@@ -16,12 +16,12 @@ const (
 )
 
 // EachNetwork calls fn for every network; the argument is valid only for the duration of the callback, copy it to retain.
-func (c *conn) EachNetwork(ctx context.Context, fn func(*Record) error) error {
+func (c *conn) EachNetwork(ctx context.Context, fn func(Record) error) error {
 	return c.EachNetworkWithOptions(ctx, fn, NetworkOptionNoOptions)
 }
 
 // EachNetworkWithOptions calls fn for every selected network; the argument is valid only for the duration of the callback, copy it to retain.
-func (c *conn) EachNetworkWithOptions(ctx context.Context, fn func(*Record) error, options NetworkOption) error {
+func (c *conn) EachNetworkWithOptions(ctx context.Context, fn func(Record) error, options NetworkOption) error {
 	var startBit uint64
 	if c.meta.ipVer == 4 {
 		startBit = 96 // IPv4 tree is rooted at ::/96
@@ -29,7 +29,7 @@ func (c *conn) EachNetworkWithOptions(ctx context.Context, fn func(*Record) erro
 	return c.netwalk(ctx, fn, 0, startBit, options)
 }
 
-func (c *conn) netwalk(ctx context.Context, fn func(*Record) error, root, depth uint64, options NetworkOption) error {
+func (c *conn) netwalk(ctx context.Context, fn func(Record) error, root, depth uint64, options NetworkOption) error {
 	const maxBits = 128
 	stack := netstkack()
 	defer netstkrel(stack)
@@ -67,13 +67,19 @@ func (c *conn) netwalk(ctx context.Context, fn func(*Record) error, root, depth 
 			if off >= uint64(len(c.bufr)) {
 				return ErrBadDB
 			}
-			rec = Record{cnptr: c.ptr(), off: off, pfx: cur.depth, addr: cur.addr}
-			if err := fn(&rec); err != nil {
+			rec.cnptr = c.ptr()
+			rec.off = off
+			rec.pfx = cur.depth
+			rec.addr = cur.addr
+			if err := fn(rec); err != nil {
 				return err
 			}
 		case !skip && cur.node == c.meta.nodec && options&NetworkOptionIncludeEmptyNetwork != 0:
-			rec = Record{cnptr: c.ptr(), off: offNotFound, pfx: cur.depth, addr: cur.addr}
-			if err := fn(&rec); err != nil {
+			rec.cnptr = c.ptr()
+			rec.off = offNotFound
+			rec.pfx = cur.depth
+			rec.addr = cur.addr
+			if err := fn(rec); err != nil {
 				return err
 			}
 		}
