@@ -147,6 +147,7 @@ func (c *conn) PGet(ctx context.Context, dst *Record, ip netip.Addr) error {
 		dst.cnptr = c.ptr()
 		dst.off = offNotFound
 		dst.pfx = pfx
+		dst.SetBit(flagIsIPv4, ip.Is4())
 		return nil // empty node
 	}
 	if node < c.meta.nodec {
@@ -166,6 +167,7 @@ func (c *conn) PGet(ctx context.Context, dst *Record, ip netip.Addr) error {
 	dst.cnptr = c.selfptr
 	dst.off = node
 	dst.pfx = pfx
+	dst.SetBit(flagIsIPv4, ip.Is4())
 
 	return nil
 }

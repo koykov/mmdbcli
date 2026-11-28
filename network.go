@@ -71,6 +71,7 @@ func (c *conn) netwalk(ctx context.Context, fn func(Record) error, root, depth u
 			rec.off = off
 			rec.pfx = cur.depth
 			rec.addr = cur.addr
+			rec.SetBit(flagIsIPv4, inIPv4(cur.addr))
 			if err := fn(rec); err != nil {
 				return err
 			}
@@ -79,6 +80,7 @@ func (c *conn) netwalk(ctx context.Context, fn func(Record) error, root, depth u
 			rec.off = offNotFound
 			rec.pfx = cur.depth
 			rec.addr = cur.addr
+			rec.SetBit(flagIsIPv4, inIPv4(cur.addr))
 			if err := fn(rec); err != nil {
 				return err
 			}

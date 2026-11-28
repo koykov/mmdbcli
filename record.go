@@ -3,6 +3,7 @@ package mmdbcli
 import (
 	"net/netip"
 
+	"github.com/koykov/bitset"
 	"github.com/koykov/indirect"
 	"github.com/koykov/simd/indextoken"
 )
@@ -10,6 +11,7 @@ import (
 const offNotFound = ^uint64(0)
 
 type Record struct {
+	bitset.Bitset
 	cnptr uintptr
 	off   uint64
 	pfx   uint64
@@ -32,9 +34,8 @@ func (r *Record) Prefix() netip.Prefix {
 	if r.pfx == 0 {
 		return netip.Prefix{}
 	}
-	// IPv4 networks are stored under ::/96.
-	if r.pfx >= 96 && inIPv4(r.addr) {
-		return netip.PrefixFrom(netip.AddrFrom4([4]byte{r.addr[12], r.addr[13], r.addr[14], r.addr[15]}), int(r.pfx-96)).Masked()
+	if r.CheckBit(flagIsIPv4) && r.pfx >= 96 {
+		return netip.PrefixFrom(netip.AddrFrom4([4]byte{r.addr[12], r.addr[13], r.addr[14], r.addr[15]}), int(r.pfx)-96).Masked()
 	}
 	return netip.PrefixFrom(netip.AddrFrom16(r.addr), int(r.pfx)).Masked()
 }
