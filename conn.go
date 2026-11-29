@@ -236,6 +236,60 @@ func (c *conn) lookup(off uint64, path string, t *indextoken.Tokenizer[string]) 
 	return nullValue
 }
 
+func (c *conn) nextOffset(off uint64, depth int) (uint64, error) {
+	if depth == 0 {
+		return off, nil
+	}
+
+	ctrlb := c.bufr[off]
+	off++
+	etype := entryType(ctrlb >> 5)
+	if etype == entryExtended {
+		if off > uint64(len(c.bufr)) {
+			return 0, io.ErrShortBuffer
+		}
+		etype = entryType(c.bufr[off] + 7)
+		off++
+	}
+	size := uint64(ctrlb & 0x1f)
+	if size >= 29 {
+		off1 := off + size - 28
+		if off1 >= uint64(len(c.bufr)) {
+			return off1, io.ErrUnexpectedEOF
+		}
+		if size == 29 {
+			size = 29 + uint64(c.bufr[off])
+			off = off1
+		} else {
+			b := c.bufr[off:off1]
+			if size == 30 {
+				size = b2u(b, 0) + 285
+			} else {
+				size = b2u(b, 0) + 65821
+			}
+		}
+	}
+
+	switch etype {
+	case entryPointer:
+		var err error
+		_, off, err = decodePtr(c.bufr, off, size)
+		if err != nil {
+			return 0, err
+		}
+	case entryMap:
+		depth += 2 * int(size)
+	case entryArray:
+		depth += int(size)
+	case entryBool:
+		// noop
+	default:
+		off += size
+	}
+
+	return c.nextOffset(off, depth-1)
+}
+
 func (c *conn) Validate() error {
 	// todo implement me
 	return nil
